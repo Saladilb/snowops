@@ -1,0 +1,88 @@
+services:
+  database:
+    image: postgis/postgis:17-3.5-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-snowops}
+      POSTGRES_USER: ${POSTGRES_USER:-snowops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-snowops}
+    volumes:
+      - snowops_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-snowops} -d ${POSTGRES_DB:-snowops}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - snowops_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    image: ${SNOWOPS_BACKEND_IMAGE:-snowops-backend:local}
+    build:
+      context: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-snowops}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-snowops}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-snowops}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SNOWOPS_DRIVER_TOKEN_SECRET: ${SNOWOPS_DRIVER_TOKEN_SECRET:-local-compose-secret-change-before-production}
+      SNOWOPS_FRONTEND_ORIGIN: ${SNOWOPS_FRONTEND_ORIGIN:-http://localhost:8080}
+      SNOWOPS_MEDIA_STORAGE_PATH: /app/media
+      SNOWOPS_MEDIA_RETENTION_HOURS: ${SNOWOPS_MEDIA_RETENTION_HOURS:-72}
+      SNOWOPS_MEDIA_MAX_FILE_SIZE_BYTES: ${SNOWOPS_MEDIA_MAX_FILE_SIZE_BYTES:-26214400}
+      SNOWOPS_MEDIA_ROAD_MATCH_DISTANCE_METERS: ${SNOWOPS_MEDIA_ROAD_MATCH_DISTANCE_METERS:-50}
+      SNOWOPS_FEATURE_MEDIA_CAPTURE_ENABLED: ${SNOWOPS_FEATURE_MEDIA_CAPTURE_ENABLED:-false}
+      SNOWOPS_FEATURE_TEST_ROUTE_ENABLED: ${SNOWOPS_FEATURE_TEST_ROUTE_ENABLED:-false}
+      SNOWOPS_OSM_ENABLED: ${SNOWOPS_OSM_ENABLED:-true}
+      SNOWOPS_OSM_ENDPOINT: ${SNOWOPS_OSM_ENDPOINT:-https://overpass-api.de/api/interpreter}
+      SNOWOPS_OSM_MAX_CANDIDATES: ${SNOWOPS_OSM_MAX_CANDIDATES:-300}
+      SNOWOPS_OSM_TIMEOUT_SECONDS: ${SNOWOPS_OSM_TIMEOUT_SECONDS:-30}
+    volumes:
+      - snowops_media:/app/media
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/readiness"]
+      interval: 8s
+      timeout: 4s
+      retries: 25
+    ports:
+      - "8081:8080"
+
+  frontend:
+    image: ${SNOWOPS_FRONTEND_IMAGE:-snowops-frontend:local}
+    build:
+      context: ./frontend
+      args:
+        VITE_ENABLE_MEDIA_CAPTURE: ${SNOWOPS_FEATURE_MEDIA_CAPTURE_ENABLED:-false}
+        VITE_ENABLE_TEST_ROUTE: ${VITE_ENABLE_TEST_ROUTE:-false}
+        VITE_PRODUCT_MODE: ${VITE_PRODUCT_MODE:-PILOT_CORE}
+        VITE_TILE_URL: ${VITE_TILE_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
+        VITE_TILE_ATTRIBUTION: '${VITE_TILE_ATTRIBUTION:-<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>}'
+        VITE_TILE_CSP_SOURCE: ${SNOWOPS_TILE_CSP_SOURCE:-https://tile.openstreetmap.org}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${SNOWOPS_HTTP_PORT:-8080}:8080"
+
+volumes:
+  snowops_db:
+  snowops_media:
+  snowops_redis:

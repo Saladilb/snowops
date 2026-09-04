@@ -1,0 +1,3 @@
+snowops:
+  features:
+    simulated-test-route-enabled: ${SNOWOPS_FEATURE_TEST_ROUTE_ENABLED:true}

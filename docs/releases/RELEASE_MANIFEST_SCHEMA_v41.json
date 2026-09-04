@@ -1,0 +1,8 @@
+{
+  "release": 41,
+  "semanticVersion": "0.41.0",
+  "migrationHead": "V53__resident_issue_resolution_and_repeat_truth.sql",
+  "sourceArchive": "snowops_fixed_v41.zip",
+  "verificationMode": "SOURCE_ONLY_PRE_MVP",
+  "cityScope": "DEFERRED"
+}

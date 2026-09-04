@@ -1,0 +1,19 @@
+SnowOps v26 release verification
+
+LOCAL PASS
+- Python static contracts: PASS (36 migrations, 29 JPA models)
+- Frontend dependency-free tests: PASS (26/26)
+- frontend/e2e/pilot.cdp.mjs syntax: PASS
+- TypeScript/TSX parser pass: PASS
+- JSON parse: PASS
+- YAML parse: PASS
+- shell syntax: PASS
+- ZIP integrity: PASS
+- clean extraction file hash comparison: PASS
+- repeated static/frontend verification from extracted ZIP: PASS
+
+NOT EXECUTED IN THIS ENVIRONMENT
+- Maven unit and Testcontainers/PostGIS tests: external Maven registry unavailable
+- npm ci, TypeScript typecheck and Vite build: external npm registry unavailable
+- Docker/Compose, production TLS browser runtime, Prometheus/amtool and image scans: Docker unavailable
+- real user or field route: intentionally deferred until assembled MVP

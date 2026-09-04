@@ -1,0 +1,9 @@
+services:
+  nginx:
+    ports:
+      - "18080:80"
+      - "18443:443"
+  backend:
+    environment:
+      SNOWOPS_OPEN_METEO_ENABLED: "false"
+      SNOWOPS_OSM_ENABLED: "false"

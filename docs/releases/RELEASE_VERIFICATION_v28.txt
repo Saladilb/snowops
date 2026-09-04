@@ -1,0 +1,20 @@
+SnowOps v28 release verification
+================================
+
+Passed in the artifact-building environment:
+- fail-closed npm lock verification: 68 package entries, exact versions, trusted registry URLs, SHA-512 digests and complete dependency references;
+- dependency-free frontend and cross-layer tests: 31/31;
+- static repository contracts: 38 Flyway migrations, 29 JPA models;
+- JSON and YAML parsing;
+- shell and JavaScript syntax checks;
+- TypeScript/TSX parser pass: 43 files;
+- JDK compiler parser pass: 161 Java files;
+- clean ZIP extraction and per-file SHA-256 comparison (performed after packaging).
+
+Attempted but not executable in this isolated environment:
+- Maven compile/verify: Maven distribution/dependencies could not be resolved from repo.maven.apache.org;
+- clean npm ci/typecheck/Vite build: package registry access is unavailable;
+- Docker/Compose/Chromium/image scans/backup rehearsal: Docker is not installed.
+
+These steps remain mandatory and fail-closed in .github/workflows/ci.yml.
+No real user, driver or field route was requested or performed.

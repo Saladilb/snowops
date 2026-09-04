@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "release": 39,
+  "semanticVersion": "0.39.0",
+  "migrationHead": "V51",
+  "sourceArchive": "snowops_fixed_v39.zip",
+  "verificationMode": "SOURCE_ONLY",
+  "runtimeEvidence": false
+}

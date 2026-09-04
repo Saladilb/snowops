@@ -1,0 +1,26 @@
+[Unit]
+Description=SnowOps verified database and media backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/snowops
+EnvironmentFile=/opt/snowops/.env.prod
+Environment=ENV_FILE=/opt/snowops/.env.prod
+Environment=BACKUP_DIR=/var/backups/snowops
+Environment=BACKUP_RETENTION_DAYS=14
+Environment=SNOWOPS_REQUIRE_OFFSITE_BACKUP=true
+ExecStart=/opt/snowops/scripts/backup-snowops.sh
+User=snowops
+Group=snowops
+SupplementaryGroups=docker
+UMask=0077
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/backups/snowops

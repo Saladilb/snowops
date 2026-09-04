@@ -1,0 +1,26 @@
+SnowOps v42 source verification boundary
+
+Release: 42 / 0.42.0
+Migration head: V54 (49 migration files)
+Source archive: snowops_fixed_v42.zip
+
+Performed source-level checks only:
+- archive path safety and manifest consistency;
+- Java lexical/package/import structure;
+- TypeScript syntax parsing and relative-import resolution;
+- JSON/XML/YAML parsing;
+- DTO/record constructor arity checks;
+- Flyway version uniqueness;
+- static repository contract comparison against v41.
+
+Not executed by design before the pre-MVP gate:
+- Maven/npm compilation or tests;
+- PostgreSQL/PostGIS/Flyway runtime;
+- Docker/Compose;
+- browser/mobile/Telegram/object-storage flows;
+- concurrency, performance and recovery exercises;
+- Codex.
+
+Migration note:
+- V53 was amended before its first supported runtime application. Supported gate paths are clean install and V52-to-v42 upgrade.
+- Any ad-hoc database that applied the original v41 V53 requires explicit backup and Flyway repair/rebuild handling.

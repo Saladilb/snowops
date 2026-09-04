@@ -1,0 +1,28 @@
+SnowOps v44-recovered source verification boundary
+
+Release: 44 / 0.44.0
+Migration head: V54 (49 migration files; no recovery migration added)
+Recovery base: canonical snowops_fixed_v42.zip
+Base SHA-256: 04bb5edde8f12026e8d89eadbaa8e9dc5c11459bc0d4b8b6bcd28a13be337615
+Deleted original v44 commit recorded by Codex: e3437fdc318599875c98679079f27ea8d3479a1d
+Deleted original v44 ZIP SHA-256: 0017f23432d575517c7cb77844147086e1a38c3c403e71efdf6ef1cfe65c9b59
+
+Recovery guarantee:
+- this archive is a reconstruction, not a byte-identical copy of the deleted original v44;
+- known v44 behavior is restored: unrelated TEST sessions receive no public URL/share actions, activation-first TEST and REAL remain public, and frontend uses only backend-issued session public URLs;
+- no secrets or recovered runtime credentials are included;
+- historical v43 execution-gate PASS evidence must not be attributed to this reconstructed tree until rerun.
+
+Verification performed for recovery:
+- canonical v42 base hash validation;
+- frontend source-contract/test suite where available;
+- cheap static/source checks;
+- archive path/manifest/CRC validation.
+
+Not claimed for this reconstruction unless separately rerun:
+- full Maven/JUnit/Testcontainers execution gate;
+- PostgreSQL/PostGIS/Flyway runtime;
+- Docker production-like contour;
+- real Telegram;
+- physical Android/iOS GPS;
+- backup/restore/performance/security runtime gates.

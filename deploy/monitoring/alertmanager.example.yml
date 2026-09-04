@@ -1,0 +1,15 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: snowops-operations
+  group_by: [alertname, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: snowops-operations
+    webhook_configs:
+      - url: https://replace.example.invalid/snowops-alerts
+        send_resolved: true

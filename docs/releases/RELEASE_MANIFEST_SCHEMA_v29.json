@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "product": "SnowOps",
+  "releaseVersion": "29",
+  "sourceCommit": "<verified commit hash>",
+  "sourceZipSha256": "<verified release source ZIP SHA-256>",
+  "composeSha256": "<docker-compose.prod.yml SHA-256>",
+  "images": {
+    "backend": "registry/snowops-backend@sha256:<digest>",
+    "frontend": "registry/snowops-frontend@sha256:<digest>",
+    "postgis": "postgis/postgis@sha256:<digest>",
+    "redis": "redis@sha256:<digest>",
+    "nginx": "nginx@sha256:<digest>",
+    "certbot": "certbot/certbot@sha256:<digest>"
+  },
+  "rateLimitRedisFailureMode": "FAIL_CLOSED"
+}

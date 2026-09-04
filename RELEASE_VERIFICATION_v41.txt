@@ -1,0 +1,8 @@
+SnowOps v41 source verification boundary
+
+Release: 41 / 0.41.0
+Migration head: V53 (48 migration files)
+Source archive: snowops_fixed_v41.zip
+Mode: source-only pre-MVP candidate
+
+Not executed: compilation, automated tests, Flyway runtime, PostgreSQL/PostGIS, Docker, browsers, phones, Telegram, object storage, concurrency and performance.

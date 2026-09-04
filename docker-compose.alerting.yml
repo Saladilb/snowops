@@ -1,0 +1,35 @@
+services:
+  prometheus:
+    volumes:
+      - ./deploy/monitoring/prometheus-alerting.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - alertmanager
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ${SNOWOPS_ALERTMANAGER_CONFIG:-./deploy/secrets/alertmanager.yml}:/etc/alertmanager/alertmanager.yml:ro
+      - snowops_alertmanager:/alertmanager
+    ports:
+      - "127.0.0.1:${SNOWOPS_ALERTMANAGER_PORT:-9093}:9093"
+    networks:
+      - default
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    pids_limit: 128
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+volumes:
+  snowops_alertmanager:

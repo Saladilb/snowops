@@ -1,0 +1,23 @@
+SnowOps v35 source verification boundary
+
+Release: 35 / 0.35.0
+Migration head: V48
+Source archive: snowops_fixed_v35.zip
+
+Performed for this source package:
+- source-level local Java package/import consistency;
+- source-level relative TypeScript import consistency;
+- JSON/YAML/XML parsing;
+- migration and release artifact cross-reference review;
+- duplicate controller mapping scan;
+- ZIP path safety and manifest hash verification.
+
+Explicitly NOT RUN before the dedicated pre-MVP gate:
+- Maven compile/package/unit/Failsafe/Testcontainers;
+- Flyway/PostgreSQL/PostGIS execution;
+- npm install/typecheck/tests/Vite build;
+- Docker/TLS/browser/mobile acceptance;
+- backup/restore and object-storage reconciliation;
+- performance measurements and Codex review.
+
+Source-level consistency is not a runtime PASS.

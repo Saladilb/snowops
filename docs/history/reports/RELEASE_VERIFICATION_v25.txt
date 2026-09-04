@@ -1,0 +1,28 @@
+SnowOps v25 release verification
+Date: 2026-08-02
+Baseline: snowops_fixed_v24.zip
+
+Executed successfully in the assembly environment
+- Repository static contracts: PASS (35 Flyway migration files through V40, 29 JPA models).
+- Frontend dependency-free contract tests: PASS (23/23: runtime 7, permissions 4, driver command queue 3, GPS batch 5, action idempotency 4).
+- TypeScript/TSX syntax parser scan: PASS.
+- JSON/YAML parsing and shell/Node syntax: PASS.
+- Browser/server GPS canonical SHA-256 fixture: PASS.
+- Java parser-style diagnostic scan: no Java syntax errors detected; framework dependencies were unavailable.
+- Maven Wrapper shell syntax and pinned distribution/checksum contract: PASS.
+- Frontend package-lock root/dependency graph consistency: PASS.
+- ZIP integrity, extracted-file hash equality and extracted-tree contract rerun: PASS after final packaging.
+
+Implemented as fail-closed CI/runtime gates but unavailable locally
+- Maven/JUnit/Testcontainers/Flyway/PostGIS runtime suite.
+- npm ci, TypeScript typecheck and Vite production build.
+- Docker image build/scan, normal and production Compose acceptance, and Chromium TLS/CSP runtime acceptance.
+- PowerShell synthetic API/GPS smoke and destructive backup/restore rehearsal.
+
+Observed environment limitations
+- Maven Central and npm registry DNS/network access were unavailable during local assembly.
+- Docker daemon and PowerShell were unavailable.
+
+Testing policy
+- No intermediate real-user or field validation was used.
+- GPS/mobile/offline behavior was verified through code contracts, durable queue tests, synthetic fixtures and mandatory CI scenarios.

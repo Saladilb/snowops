@@ -1,0 +1,29 @@
+SnowOps v37 source verification boundary
+
+Release: 37 / 0.37.0
+Migration head: V50 (45 migration files)
+Source archive: snowops_fixed_v37.zip
+Files before self-excluded v37 manifest: 518
+Changed/new paths against v36: 57
+
+Performed for this source package:
+- source-level Java lexical balance, package/path and local-import consistency: PASS;
+- changed TypeScript/TSX/JavaScript parse-only diagnostics through the TypeScript parser: 15 files, PASS;
+- source-level relative frontend import consistency: PASS;
+- JSON/YAML/XML parsing: PASS;
+- changed constructor/call-site and API record arity review: PASS by source inspection;
+- migration ordering, V50 structural constraints and release cross-reference review: PASS;
+- product mode, activation lifecycle, OSM onboarding and Telegram pairing source-contract review: PASS;
+- release identity/defaults across application, CI, env, backend, frontend and service worker: PASS;
+- static_contracts.py: 31 warnings, exactly identical to untouched v36; new v37 warnings: 0;
+- ZIP path safety, root layout and manifest hash verification: performed after packaging.
+
+Explicitly NOT RUN before the dedicated pre-MVP gate:
+- Maven compile/package/unit/Failsafe/Testcontainers;
+- Flyway/PostgreSQL/PostGIS execution;
+- npm install/typecheck/tests/Vite build;
+- Docker/TLS/browser/mobile/Telegram/OSM acceptance;
+- backup/restore and object-storage reconciliation;
+- performance measurements and Codex review.
+
+Source-level consistency is not a runtime PASS.

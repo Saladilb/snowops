@@ -1,0 +1,25 @@
+SnowOps v36 source verification boundary
+
+Release: 36 / 0.36.0
+Migration head: V49
+Source archive: snowops_fixed_v36.zip
+
+Performed for this source package:
+- source-level Java lexical balance, package/path and local-import consistency;
+- changed constructor/call-site and API record arity review;
+- source-level relative TypeScript/JavaScript import consistency;
+- JSON/YAML/XML parsing;
+- migration ordering, V49 structural checks and release cross-reference review;
+- version coherence and generated-artifact scan;
+- comparison of scripts/static_contracts.py against untouched v35: 31 inherited failures in each tree, 0 new v36 failures;
+- ZIP path safety, root layout and manifest hash verification.
+
+Explicitly NOT RUN before the dedicated pre-MVP gate:
+- Maven compile/package/unit/Failsafe/Testcontainers;
+- Flyway/PostgreSQL/PostGIS execution;
+- npm install/typecheck/tests/Vite build;
+- Docker/TLS/browser/mobile acceptance;
+- backup/restore and object-storage reconciliation;
+- performance measurements and Codex review.
+
+Source-level consistency is not a runtime PASS.

@@ -1,0 +1,250 @@
+spring:
+  application:
+    name: snowops
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/snowops}
+    username: ${SPRING_DATASOURCE_USERNAME:snowops}
+    password: ${SPRING_DATASOURCE_PASSWORD:snowops}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration,classpath:db/demo
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 210MB
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+      timeout: 12h
+
+management:
+  info:
+    env:
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      release: ${snowops.release.version}
+      commit: ${snowops.release.commit}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSSXXX} level=%-5level requestId=%X{requestId:-none} logger=%logger{36} msg=%msg%n"
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+snowops:
+  release:
+    version: ${SNOWOPS_RELEASE_VERSION:44}
+    commit: ${SNOWOPS_RELEASE_COMMIT:local}
+    source-zip-sha256: ${SNOWOPS_SOURCE_ZIP_SHA256:local}
+  metrics:
+    bearer-token: ""
+    token-file: ${SNOWOPS_METRICS_TOKEN_PATH:}
+  driver-token-secret: ${SNOWOPS_DRIVER_TOKEN_SECRET:local-development-secret-change-me}
+  idempotency:
+    encryption-secret: ${SNOWOPS_IDEMPOTENCY_ENCRYPTION_SECRET:local-idempotency-encryption-secret-change-me-000000000000}
+  sensitive-data:
+    encryption-secret: ${SNOWOPS_SENSITIVE_DATA_ENCRYPTION_SECRET:local-sensitive-data-secret-change-me-000000000000000000}
+  recovery:
+    max-package-bytes: ${SNOWOPS_RECOVERY_MAX_PACKAGE_BYTES:209715200}
+    retention-days: ${SNOWOPS_RECOVERY_RETENTION_DAYS:90}
+    review-due-days: ${SNOWOPS_RECOVERY_REVIEW_DUE_DAYS:14}
+    unresolved-hard-expire-days: ${SNOWOPS_RECOVERY_UNRESOLVED_HARD_EXPIRE_DAYS:365}
+    retention-batch-size: ${SNOWOPS_RECOVERY_RETENTION_BATCH_SIZE:50}
+    retention-cron: ${SNOWOPS_RECOVERY_RETENTION_CRON:0 41 3 * * *}
+    replacement-promotion-batch-size: ${SNOWOPS_RECOVERY_REPLACEMENT_PROMOTION_BATCH_SIZE:100}
+    replacement-promotion-delay-ms: ${SNOWOPS_RECOVERY_REPLACEMENT_PROMOTION_DELAY_MS:60000}
+    replacement-promotion-initial-delay-ms: ${SNOWOPS_RECOVERY_REPLACEMENT_PROMOTION_INITIAL_DELAY_MS:90000}
+  driver-link:
+    ttl-hours: ${SNOWOPS_DRIVER_LINK_TTL_HOURS:168}
+  driver:
+    input-grace-hours: ${SNOWOPS_DRIVER_INPUT_GRACE_HOURS:6}
+  frontend-origin: ${SNOWOPS_FRONTEND_ORIGIN:http://localhost:5173}
+  tracking:
+    max-accuracy-meters: 150
+    coverage-distance-meters: 35
+    active-speed-mps: 0.4
+    gps-gap-seconds: 300
+    disputed-average-accuracy-meters: ${SNOWOPS_COVERAGE_DISPUTED_ACCURACY_METERS:60}
+    covered-threshold-percent: ${SNOWOPS_COVERAGE_COVERED_THRESHOLD_PERCENT:70}
+    partial-threshold-percent: ${SNOWOPS_COVERAGE_PARTIAL_THRESHOLD_PERCENT:30}
+    coverage-gap-seconds: ${SNOWOPS_COVERAGE_GAP_SECONDS:120}
+    hard-reject-accuracy-meters: ${SNOWOPS_TRACKING_HARD_REJECT_ACCURACY_METERS:300}
+    max-vehicle-speed-mps: ${SNOWOPS_TRACKING_MAX_VEHICLE_SPEED_MPS:16.7}
+    teleport-speed-mps: ${SNOWOPS_TRACKING_TELEPORT_SPEED_MPS:35}
+    road-assignment-distance-meters: ${SNOWOPS_TRACKING_ROAD_ASSIGNMENT_DISTANCE_METERS:80}
+    road-ambiguity-margin-meters: ${SNOWOPS_TRACKING_ROAD_AMBIGUITY_MARGIN_METERS:8}
+    coverage-recalc-batch-size: ${SNOWOPS_COVERAGE_RECALC_BATCH_SIZE:25}
+    coverage-recalc-debounce-seconds: ${SNOWOPS_COVERAGE_RECALC_DEBOUNCE_SECONDS:30}
+    coverage-recalc-delay-ms: ${SNOWOPS_COVERAGE_RECALC_DELAY_MS:15000}
+    coverage-claim-lease-seconds: ${SNOWOPS_COVERAGE_CLAIM_LEASE_SECONDS:300}
+    gps-delayed-seconds: ${SNOWOPS_GPS_DELAYED_SECONDS:60}
+    gps-lost-seconds: ${SNOWOPS_GPS_LOST_SECONDS:120}
+    gps-health-check-delay-ms: ${SNOWOPS_GPS_HEALTH_CHECK_DELAY_MS:30000}
+  media:
+    storage-path: ${SNOWOPS_MEDIA_STORAGE_PATH:./data/media}
+    storage-backend: ${SNOWOPS_MEDIA_STORAGE_BACKEND:LOCAL}
+    s3:
+      endpoint: ${SNOWOPS_S3_ENDPOINT:}
+      region: ${SNOWOPS_S3_REGION:us-east-1}
+      bucket: ${SNOWOPS_S3_BUCKET:}
+      access-key: ${SNOWOPS_S3_ACCESS_KEY:}
+      secret-key: ${SNOWOPS_S3_SECRET_KEY:}
+      timeout-seconds: ${SNOWOPS_S3_TIMEOUT_SECONDS:30}
+    retention-hours: ${SNOWOPS_MEDIA_RETENTION_HOURS:72}
+    max-file-size-bytes: ${SNOWOPS_MEDIA_MAX_FILE_SIZE_BYTES:26214400}
+    road-match-distance-meters: ${SNOWOPS_MEDIA_ROAD_MATCH_DISTANCE_METERS:50}
+    reconciliation-delay-ms: ${SNOWOPS_MEDIA_RECONCILIATION_DELAY_MS:60000}
+    reconciliation-initial-delay-ms: ${SNOWOPS_MEDIA_RECONCILIATION_INITIAL_DELAY_MS:30000}
+    reconciliation-batch-size: ${SNOWOPS_MEDIA_RECONCILIATION_BATCH_SIZE:100}
+    storage-claim-lease-seconds: ${SNOWOPS_MEDIA_STORAGE_CLAIM_LEASE_SECONDS:300}
+    cleanup-delay-ms: ${SNOWOPS_MEDIA_CLEANUP_DELAY_MS:21600000}
+    cleanup-initial-delay-ms: ${SNOWOPS_MEDIA_CLEANUP_INITIAL_DELAY_MS:120000}
+
+  driver-session:
+    ttl-hours: ${SNOWOPS_DRIVER_SESSION_TTL_HOURS:24}
+    secure-cookie: ${SNOWOPS_DRIVER_SESSION_SECURE_COOKIE:false}
+    last-seen-write-interval-seconds: ${SNOWOPS_DRIVER_SESSION_LAST_SEEN_WRITE_INTERVAL_SECONDS:60}
+    cleanup-retention-days: ${SNOWOPS_DRIVER_SESSION_CLEANUP_RETENTION_DAYS:7}
+    cleanup-delay-ms: ${SNOWOPS_DRIVER_SESSION_CLEANUP_DELAY_MS:900000}
+    cleanup-initial-delay-ms: ${SNOWOPS_DRIVER_SESSION_CLEANUP_INITIAL_DELAY_MS:180000}
+
+  telemetry:
+    hmac-secret: ${SNOWOPS_TELEMETRY_HMAC_SECRET:${SNOWOPS_DRIVER_TOKEN_SECRET:local-development-secret-change-me}}
+    require-signature-for-trusted-sources: ${SNOWOPS_TELEMETRY_REQUIRE_SIGNATURE:true}
+
+  reports:
+    hmac-secret: ${SNOWOPS_REPORT_HMAC_SECRET:local-report-secret-change-me}
+
+  seasons:
+    adjustment-second-approval-threshold-rub: ${SNOWOPS_SEASON_ADJUSTMENT_SECOND_APPROVAL_THRESHOLD_RUB:100000}
+
+  finance:
+    second-approval-threshold-percent: ${SNOWOPS_SECOND_APPROVAL_THRESHOLD_PERCENT:25}
+    second-approval-threshold-rub: ${SNOWOPS_SECOND_APPROVAL_THRESHOLD_RUB:10000}
+
+  notifications:
+    legacy-fallback-enabled: ${SNOWOPS_NOTIFICATION_LEGACY_FALLBACK_ENABLED:true}
+    max-attempts: ${SNOWOPS_NOTIFICATION_MAX_ATTEMPTS:8}
+    dispatch-delay-ms: ${SNOWOPS_NOTIFICATION_DISPATCH_DELAY_MS:15000}
+    dispatch-initial-delay-ms: ${SNOWOPS_NOTIFICATION_DISPATCH_INITIAL_DELAY_MS:30000}
+    dispatch-batch-size: ${SNOWOPS_NOTIFICATION_DISPATCH_BATCH_SIZE:50}
+    claim-lease-seconds: ${SNOWOPS_NOTIFICATION_CLAIM_LEASE_SECONDS:120}
+    fanout-delay-ms: ${SNOWOPS_NOTIFICATION_FANOUT_DELAY_MS:3000}
+    fanout-initial-delay-ms: ${SNOWOPS_NOTIFICATION_FANOUT_INITIAL_DELAY_MS:10000}
+    fanout-batch-size: ${SNOWOPS_NOTIFICATION_FANOUT_BATCH_SIZE:100}
+    fanout-max-attempts: ${SNOWOPS_NOTIFICATION_FANOUT_MAX_ATTEMPTS:8}
+    fanout-lease-seconds: ${SNOWOPS_NOTIFICATION_FANOUT_LEASE_SECONDS:120}
+    terminal-retention-days: ${SNOWOPS_NOTIFICATION_TERMINAL_RETENTION_DAYS:90}
+    failed-payload-retention-days: ${SNOWOPS_NOTIFICATION_FAILED_PAYLOAD_RETENTION_DAYS:30}
+    failed-metadata-retention-days: ${SNOWOPS_NOTIFICATION_FAILED_METADATA_RETENTION_DAYS:365}
+    retention-batch-size: ${SNOWOPS_NOTIFICATION_RETENTION_BATCH_SIZE:500}
+    retention-max-batches: ${SNOWOPS_NOTIFICATION_RETENTION_MAX_BATCHES:20}
+    retention-cron: ${SNOWOPS_NOTIFICATION_RETENTION_CRON:0 23 4 * * *}
+    telegram:
+      bot-token: ${SNOWOPS_TELEGRAM_BOT_TOKEN:}
+      bot-username: ${SNOWOPS_TELEGRAM_BOT_USERNAME:}
+      webhook-secret: ${SNOWOPS_TELEGRAM_WEBHOOK_SECRET:}
+      chat-id: ${SNOWOPS_TELEGRAM_CHAT_ID:}
+    webhook:
+      allow-http: ${SNOWOPS_WEBHOOK_ALLOW_HTTP:false}
+      url: ${SNOWOPS_WEBHOOK_URL:}
+      secret: ${SNOWOPS_WEBHOOK_SECRET:}
+
+  weather:
+    open-meteo:
+      enabled: ${SNOWOPS_OPEN_METEO_ENABLED:false}
+      endpoint: ${SNOWOPS_OPEN_METEO_ENDPOINT:https://api.open-meteo.com/v1/forecast}
+      past-days: ${SNOWOPS_OPEN_METEO_PAST_DAYS:2}
+      min-snowfall-cm: ${SNOWOPS_OPEN_METEO_MIN_SNOWFALL_CM:0.1}
+      timeout-seconds: ${SNOWOPS_OPEN_METEO_TIMEOUT_SECONDS:20}
+
+  osm:
+    overpass:
+      enabled: ${SNOWOPS_OSM_ENABLED:false}
+      endpoint: ${SNOWOPS_OSM_ENDPOINT:https://overpass-api.de/api/interpreter}
+      max-candidates: ${SNOWOPS_OSM_MAX_CANDIDATES:300}
+      timeout-seconds: ${SNOWOPS_OSM_TIMEOUT_SECONDS:30}
+
+  season-aggregates:
+    cron: ${SNOWOPS_SEASON_AGGREGATES_CRON:0 17 2 * * *}
+
+  report-retention:
+    cleanup-delay-ms: ${SNOWOPS_REPORT_RETENTION_DELAY_MS:21600000}
+    cleanup-initial-delay-ms: ${SNOWOPS_REPORT_RETENTION_INITIAL_DELAY_MS:180000}
+    batch-size: ${SNOWOPS_REPORT_RETENTION_BATCH_SIZE:250}
+
+  features:
+    media-capture-enabled: ${SNOWOPS_FEATURE_MEDIA_CAPTURE_ENABLED:false}
+    simulated-test-route-enabled: ${SNOWOPS_FEATURE_TEST_ROUTE_ENABLED:false}
+
+  rate-limit:
+    redis-failure-mode: ${SNOWOPS_RATE_LIMIT_REDIS_FAILURE_MODE:LOCAL_FALLBACK}
+    login-per-minute: ${SNOWOPS_RATE_LIMIT_LOGIN_PER_MINUTE:12}
+    login-ip-per-minute: ${SNOWOPS_RATE_LIMIT_LOGIN_IP_PER_MINUTE:30}
+    login-username-per-minute: ${SNOWOPS_RATE_LIMIT_LOGIN_USERNAME_PER_MINUTE:12}
+    driver-per-minute: ${SNOWOPS_RATE_LIMIT_DRIVER_PER_MINUTE:180}
+    public-per-minute: ${SNOWOPS_RATE_LIMIT_PUBLIC_PER_MINUTE:120}
+
+  geojson:
+    max-bytes: ${SNOWOPS_GEOJSON_MAX_BYTES:5242880}
+    max-features: ${SNOWOPS_GEOJSON_MAX_FEATURES:500}
+    max-coordinates-per-road: ${SNOWOPS_GEOJSON_MAX_COORDINATES_PER_ROAD:10000}
+
+  security:
+    trust-forwarded-for: ${SNOWOPS_TRUST_FORWARDED_FOR:false}
+    trusted-proxies: ${SNOWOPS_TRUSTED_PROXIES:}
+    login-max-failures: ${SNOWOPS_LOGIN_MAX_FAILURES:8}
+    login-failure-window-minutes: ${SNOWOPS_LOGIN_FAILURE_WINDOW_MINUTES:15}
+    login-lock-minutes: ${SNOWOPS_LOGIN_LOCK_MINUTES:15}
+
+  retention:
+    cleanup-delay-ms: ${SNOWOPS_RETENTION_CLEANUP_DELAY_MS:21600000}
+    cleanup-initial-delay-ms: ${SNOWOPS_RETENTION_CLEANUP_INITIAL_DELAY_MS:120000}
+
+info:
+  app:
+    name: ${spring.application.name}
+    version: ${snowops.release.version}
+    commit: ${snowops.release.commit}
+    sourceZipSha256: ${snowops.release.source-zip-sha256}

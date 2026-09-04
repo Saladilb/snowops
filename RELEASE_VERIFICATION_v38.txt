@@ -1,0 +1,26 @@
+SnowOps v38 source verification boundary
+
+Release: 38 / 0.38.0
+Migration head: V50 (45 migration files; v38 is schema-neutral)
+Source archive: snowops_fixed_v38.zip
+
+Performed for this source package:
+- source-level Java lexical balance, package/path and local-import consistency;
+- changed TypeScript/TSX/JavaScript structural diagnostics;
+- source-level relative frontend import consistency;
+- JSON/YAML/XML parsing;
+- notification payload/action and public DTO/call-site review;
+- activation TEST publication boundary review;
+- release identity/defaults across application, CI, env, backend, frontend and service worker;
+- static contract comparison against untouched v37;
+- ZIP path safety, root layout and manifest hash verification after packaging.
+
+Explicitly NOT RUN before the dedicated pre-MVP gate:
+- Maven compile/package/unit/Failsafe/Testcontainers;
+- Flyway/PostgreSQL/PostGIS execution;
+- npm install/typecheck/tests/Vite build;
+- Docker/TLS/browser/mobile/real Telegram acceptance;
+- backup/restore and object-storage reconciliation;
+- performance measurements and Codex review.
+
+Source-level consistency is not a runtime PASS.

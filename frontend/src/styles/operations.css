@@ -1,0 +1,56 @@
+/* Operation control room */
+.operation-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.operation-attention { display: grid; gap: 14px; margin-bottom: 18px; padding: 18px; border: 1px solid #e4d39c; border-radius: 16px; background: #fffaf0; }
+.operation-attention h2, .operation-attention p { margin: 0; }
+.operation-attention-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.operation-attention-item { padding: 13px; border-left: 4px solid #7a8f87; border-radius: 10px; background: #fff; }
+.operation-attention-item p { margin-top: 5px; color: var(--muted); font-size: 12px; }
+.operation-attention-item.danger { border-left-color: #b54848; }
+.operation-attention-item.warning { border-left-color: #b4832f; }
+.operation-attention-item.info { border-left-color: #367b68; }
+.operation-attention-ok { border-color: #b9d5c9; background: #f0f8f4; }
+.operation-attention-ok p { margin-top: 5px; color: var(--muted); }
+
+
+/* Operational readiness */
+.readiness-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.readiness-summary > div {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+.readiness-summary strong { display: block; font-size: 1.4rem; }
+.settings-list { display: grid; gap: 12px; margin-top: 16px; }
+.settings-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+.settings-card p { margin: 4px 0; }
+.settings-card small { overflow-wrap: anywhere; }
+.compact-form { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.category-fieldset {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.category-fieldset label { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 720px) {
+  .settings-card { flex-direction: column; }
+  .settings-card .head-actions { width: 100%; flex-wrap: wrap; }
+}

@@ -1,0 +1,20 @@
+[Unit]
+Description=Renew and validate SnowOps TLS certificate
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/snowops
+EnvironmentFile=/opt/snowops/.env.prod
+Environment=ENV_FILE=/opt/snowops/.env.prod
+ExecStart=/opt/snowops/scripts/tls-renew.sh
+User=snowops
+Group=snowops
+SupplementaryGroups=docker
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/snowops/deploy/certbot

@@ -1,0 +1,52 @@
+groups:
+  - name: snowops-pilot
+    rules:
+      - alert: SnowOpsBackendUnavailable
+        expr: up{job="snowops-backend"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "SnowOps backend недоступен"
+          description: "Prometheus не получает метрики backend более двух минут."
+      - alert: SnowOpsGpsLost
+        expr: snowops_sessions_gps_lost > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Активный выезд потерял GPS"
+          description: "Количество активных сессий с LOST GPS: {{ $value }}."
+      - alert: SnowOpsCoverageBacklog
+        expr: snowops_coverage_recalculation_backlog > 10
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Очередь перерасчёта покрытия растёт"
+          description: "В очереди перерасчёта более 10 сессий."
+      - alert: SnowOpsNotificationFailures
+        expr: snowops_notification_failed > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Есть необратимо упавшие уведомления"
+          description: "FAILED записей outbox: {{ $value }}."
+      - alert: SnowOpsMediaBacklog
+        expr: snowops_media_reconciliation_backlog > 25
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Очередь media reconciliation растёт"
+          description: "Объектов хранения без финального состояния: {{ $value }}."
+      - alert: SnowOpsPilotMetricsStale
+        expr: time() - snowops_pilot_metrics_last_refresh_seconds > 180
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Пилотные метрики SnowOps устарели"
+          description: "Backend не обновлял продуктовый scorecard более трёх минут."
+      - alert: SnowOpsMetricsStale
+        expr: time() - snowops_operational_metrics_last_refresh_seconds > 180
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Операционные метрики SnowOps устарели"
+          description: "Backend не обновлял DB-backed метрики более трёх минут."

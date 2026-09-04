@@ -1,0 +1,8 @@
+{
+  "release": 42,
+  "semanticVersion": "0.42.0",
+  "migrationHead": "V54__pre_mvp_resident_truth_freeze.sql",
+  "sourceArchive": "snowops_fixed_v42.zip",
+  "verificationMode": "SOURCE_ONLY_PRE_MVP",
+  "cityScope": "DEFERRED"
+}

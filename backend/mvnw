@@ -1,0 +1,75 @@
+#!/bin/sh
+# Apache Maven Wrapper compatible only-script launcher, wrapper version 3.3.4.
+# It always uses the distribution and checksum pinned in maven-wrapper.properties.
+set -eu
+
+BASE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PROPERTIES="$BASE_DIR/.mvn/wrapper/maven-wrapper.properties"
+[ -r "$PROPERTIES" ] || { echo "Missing $PROPERTIES" >&2; exit 1; }
+
+property() {
+  sed -n "s/^$1=//p" "$PROPERTIES" | tail -n 1 | tr -d '\r'
+}
+DISTRIBUTION_URL=$(property distributionUrl)
+DISTRIBUTION_SHA256=$(property distributionSha256Sum)
+[ -n "$DISTRIBUTION_URL" ] || { echo "distributionUrl is not configured" >&2; exit 1; }
+[ "${#DISTRIBUTION_SHA256}" -eq 64 ] || { echo "distributionSha256Sum must contain a pinned SHA-256" >&2; exit 1; }
+
+sha256_stdin() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | awk '{print $1}'
+  else
+    echo "sha256sum or shasum is required to bootstrap Maven" >&2
+    exit 1
+  fi
+}
+
+sha256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    echo "sha256sum or shasum is required to bootstrap Maven" >&2
+    exit 1
+  fi
+}
+
+ARCHIVE_NAME=${DISTRIBUTION_URL##*/}
+DIST_NAME=${ARCHIVE_NAME%-bin.zip}
+URL_HASH=$(printf '%s' "$DISTRIBUTION_URL" | sha256_stdin)
+MAVEN_USER_HOME=${MAVEN_USER_HOME:-"$HOME/.m2"}
+MAVEN_HOME="$MAVEN_USER_HOME/wrapper/dists/$DIST_NAME/$URL_HASH/$DIST_NAME"
+
+if [ ! -x "$MAVEN_HOME/bin/mvn" ]; then
+  TMP_DIR=$(mktemp -d)
+  trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
+  ARCHIVE="$TMP_DIR/$ARCHIVE_NAME"
+  if command -v curl >/dev/null 2>&1; then
+    curl --fail --location --retry 3 --proto '=https' --tlsv1.2 --output "$ARCHIVE" "$DISTRIBUTION_URL"
+  elif command -v wget >/dev/null 2>&1; then
+    wget --https-only --tries=3 --output-document="$ARCHIVE" "$DISTRIBUTION_URL"
+  else
+    echo "curl or wget is required to bootstrap Maven" >&2
+    exit 1
+  fi
+  ACTUAL=$(sha256_file "$ARCHIVE")
+  [ "$ACTUAL" = "$DISTRIBUTION_SHA256" ] || {
+    echo "Maven distribution SHA-256 mismatch" >&2
+    exit 1
+  }
+  command -v unzip >/dev/null 2>&1 || { echo "unzip is required to bootstrap Maven" >&2; exit 1; }
+  mkdir -p "$(dirname "$MAVEN_HOME")"
+  unzip -q "$ARCHIVE" -d "$TMP_DIR/unpacked"
+  [ -x "$TMP_DIR/unpacked/$DIST_NAME/bin/mvn" ] || { echo "Unexpected Maven archive layout" >&2; exit 1; }
+  rm -rf "$MAVEN_HOME.tmp"
+  mv "$TMP_DIR/unpacked/$DIST_NAME" "$MAVEN_HOME.tmp"
+  if ! mv "$MAVEN_HOME.tmp" "$MAVEN_HOME" 2>/dev/null; then
+    rm -rf "$MAVEN_HOME.tmp"
+    [ -x "$MAVEN_HOME/bin/mvn" ] || exit 1
+  fi
+fi
+
+exec "$MAVEN_HOME/bin/mvn" "$@"

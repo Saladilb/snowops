@@ -1,0 +1,41 @@
+SnowOps v29 local release verification
+======================================
+
+Scope
+-----
+Technical MVP hardening only: immutable prebuilt deployment, release manifest,
+application metrics authentication, fail-closed production rate limiting,
+executable concurrency/migration/security gates, destructive restore rehearsal,
+migration assertions and PostGIS plan baseline capture.
+
+PASS in the archive-building environment
+----------------------------------------
+- scripts/static_contracts.py: PASS (38 migrations, 29 JPA models)
+- frontend dependency-free suite: PASS (34/34 tests)
+- npm lockfile verifier: PASS (68 package entries)
+- YAML parsing: PASS for Compose, GitHub Actions, Spring and Prometheus files
+- JSON parsing: PASS for package manifests and release-manifest schema
+- shell syntax: PASS for checked-in *.sh scripts
+- Python compilation: PASS for checked-in *.py scripts
+- immutable release preflight: PASS with isolated CI-mode fixture
+- production Compose source: PASS, no build directives and no local application image fallback
+- version synchronization: PASS (VERSION=29, Maven/npm/OpenAPI=0.29.0)
+- modified Java sources/tests: syntax parse PASS through javac (dependency resolution intentionally excluded)
+
+NOT RUN in the archive-building environment
+-------------------------------------------
+- Maven unit/Failsafe/Testcontainers/PostGIS verification: NOT RUN.
+  Maven wrapper distribution could not be downloaded because repo.maven.apache.org
+  was not resolvable from the environment.
+- frontend npm ci, TypeScript typecheck and Vite production build: NOT RUN;
+  node_modules were absent and external dependency retrieval was unavailable.
+- rendered Docker Compose validation, production-like containers, image scans/SBOM,
+  API QA, Chromium lifecycle, performance baseline execution and destructive
+  backup/restore rehearsal: NOT RUN because Docker is not installed.
+- physical Android/iOS field tracking: intentionally outside this technical pass.
+
+Acceptance rule
+---------------
+This ZIP is a Technical MVP candidate, not a production release. It becomes an
+accepted MVP artifact only after one green CI run executes every NOT RUN gate on
+the exact commit/images described by the generated release manifest.

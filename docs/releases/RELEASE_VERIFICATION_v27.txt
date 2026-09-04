@@ -1,0 +1,21 @@
+SnowOps v27 release verification
+================================
+
+Passed in the artifact-building environment:
+- fail-closed npm lock verification: 68 package entries, exact versions, trusted registry URLs, SHA-512 digests and complete dependency references;
+- dependency-free frontend tests: 28/28;
+- static repository contracts: 37 Flyway migrations, 29 JPA models;
+- JSON and YAML parsing;
+- shell and JavaScript syntax checks;
+- TypeScript/TSX parser pass: 43 files;
+- JDK compiler parser pass: 161 Java files;
+- repository hygiene and git diff whitespace checks;
+- clean ZIP extraction and per-file SHA-256 comparison (performed after packaging).
+
+Attempted but not executable in this isolated environment:
+- Maven compile/verify: Maven distribution download failed because repo.maven.apache.org could not be resolved;
+- npm ci/typecheck/Vite build: package downloads failed with EAI_AGAIN for registry.npmjs.org;
+- Docker/Compose/Chromium/image scans: Docker is not installed.
+
+These steps remain mandatory and fail-closed in .github/workflows/ci.yml.
+No real user, driver or field route was requested or performed.

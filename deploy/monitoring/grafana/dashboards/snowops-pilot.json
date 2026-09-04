@@ -1,0 +1,238 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Активные выезды",
+      "targets": [
+        {
+          "expr": "snowops_sessions_active"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "type": "stat",
+      "title": "GPS LOST",
+      "targets": [
+        {
+          "expr": "snowops_sessions_gps_lost"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 0
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Coverage backlog",
+      "targets": [
+        {
+          "expr": "snowops_coverage_recalculation_backlog"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 0
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Notification backlog",
+      "targets": [
+        {
+          "expr": "snowops_notification_backlog"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 0
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Media backlog",
+      "targets": [
+        {
+          "expr": "snowops_media_reconciliation_backlog"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Не опубликовано",
+      "targets": [
+        {
+          "expr": "snowops_sessions_completed_unpublished"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Завершено 30д",
+      "targets": [
+        {
+          "expr": "snowops_pilot_sessions_completed_30d"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Опубликовано 30д",
+      "targets": [
+        {
+          "expr": "snowops_pilot_sessions_published_30d"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Согласие водителя 30д",
+      "targets": [
+        {
+          "expr": "snowops_pilot_sessions_driver_consent_30d"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Ручные решения 30д",
+      "targets": [
+        {
+          "expr": "snowops_pilot_sessions_manual_coverage_30d"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "GPS LOST 30д",
+      "targets": [
+        {
+          "expr": "snowops_pilot_sessions_gps_lost_30d"
+        }
+      ],
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 5
+      }
+    },
+    {
+      "type": "stat",
+      "title": "P50 до публикации",
+      "targets": [
+        {
+          "expr": "snowops_pilot_publication_delay_p50_seconds_30d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 5
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP p95",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP 5xx",
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      }
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": [
+    "snowops",
+    "pilot"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "title": "SnowOps Pilot Operations",
+  "uid": "snowops-pilot",
+  "version": 2
+}

@@ -1,0 +1,54 @@
+{
+  "name": "snowops-frontend",
+  "private": true,
+  "version": "0.44.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "tsc -b --pretty false",
+    "preview": "vite preview",
+    "test:permissions": "node --experimental-strip-types --test tests/permissions.test.ts",
+    "test:runtime-assets": "node --test tests/runtime-assets.test.mjs",
+    "verify:lockfile": "node scripts/verify-lockfile.mjs",
+    "test:driver-queue": "node --experimental-strip-types --test tests/driver-command-queue.test.ts",
+    "test": "npm run verify:lockfile && npm run test:runtime-assets && npm run test:permissions && npm run test:driver-queue && npm run test:gps-batch && npm run test:action-idempotency && npm run test:accessibility && npm run test:v27 && npm run test:v28 && npm run test:v30 && npm run test:v31 && npm run test:v32 && npm run test:v33 && npm run test:v34 && npm run test:v35 && npm run test:v36 && npm run test:v37 && npm run test:v38 && npm run test:v39 && npm run test:v40 && npm run test:v41 && npm run test:v42 && npm run test:v44",
+    "test:e2e": "node e2e/pilot.cdp.mjs",
+    "test:gps-batch": "node --experimental-strip-types --test tests/gps-batch.test.ts",
+    "test:action-idempotency": "node --experimental-strip-types --test tests/action-idempotency.test.ts",
+    "test:accessibility": "node --test tests/accessibility-contracts.test.mjs",
+    "test:v27": "node --test tests/v27-contracts.test.mjs",
+    "test:v28": "node --test tests/v28-contracts.test.mjs",
+    "test:v30": "node --test tests/v30-contracts.test.mjs",
+    "test:v32": "node --test tests/v32-contracts.test.mjs",
+    "test:v33": "node --test tests/v33-contracts.test.mjs",
+    "test:v31": "node --test tests/v31-contracts.test.mjs",
+    "test:v34": "node --test tests/v34-contracts.test.mjs",
+    "test:v35": "node --test tests/v35-contracts.test.mjs",
+    "test:v36": "node --test tests/v36-contracts.test.mjs",
+    "test:v37": "node --test tests/v37-contracts.test.mjs",
+    "test:v38": "node --test tests/v38-contracts.test.mjs",
+    "test:v39": "node --test tests/v39-contracts.test.mjs",
+    "test:v40": "node --test tests/v40-contracts.test.mjs",
+    "test:v41": "node --test tests/v41-contracts.test.mjs",
+    "test:v42": "node --test tests/v42-contracts.test.mjs",
+    "test:v44": "node --test tests/v44-contracts.test.mjs"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "react-router-dom": "6.30.2"
+  },
+  "devDependencies": {
+    "@types/react": "18.2.79",
+    "@types/react-dom": "18.3.7",
+    "typescript": "5.9.3",
+    "vite": "5.4.21"
+  },
+  "packageManager": "npm@10.9.2",
+  "engines": {
+    "node": ">=22 <23",
+    "npm": ">=10 <11"
+  }
+}

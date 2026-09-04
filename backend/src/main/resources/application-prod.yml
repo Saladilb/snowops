@@ -1,0 +1,90 @@
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: strict
+      timeout: 8h
+
+spring:
+  flyway:
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
+    out-of-order: false
+  jpa:
+    properties:
+      hibernate:
+        format_sql: false
+  servlet:
+    multipart:
+      max-file-size: ${SNOWOPS_PROD_MAX_FILE_SIZE:200MB}
+      max-request-size: ${SNOWOPS_PROD_MAX_REQUEST_SIZE:210MB}
+
+snowops:
+  driver-link:
+    ttl-hours: ${SNOWOPS_DRIVER_LINK_TTL_HOURS:24}
+  recovery:
+    review-due-days: ${SNOWOPS_RECOVERY_REVIEW_DUE_DAYS:14}
+    unresolved-hard-expire-days: ${SNOWOPS_RECOVERY_UNRESOLVED_HARD_EXPIRE_DAYS:365}
+
+  seasons:
+    adjustment-second-approval-threshold-rub: ${SNOWOPS_SEASON_ADJUSTMENT_SECOND_APPROVAL_THRESHOLD_RUB:100000}
+
+  media:
+    retention-hours: ${SNOWOPS_MEDIA_RETENTION_HOURS:72}
+
+  driver-session:
+    ttl-hours: ${SNOWOPS_DRIVER_SESSION_TTL_HOURS:24}
+    secure-cookie: true
+    last-seen-write-interval-seconds: ${SNOWOPS_DRIVER_SESSION_LAST_SEEN_WRITE_INTERVAL_SECONDS:60}
+    cleanup-retention-days: ${SNOWOPS_DRIVER_SESSION_CLEANUP_RETENTION_DAYS:7}
+    cleanup-delay-ms: ${SNOWOPS_DRIVER_SESSION_CLEANUP_DELAY_MS:900000}
+    cleanup-initial-delay-ms: ${SNOWOPS_DRIVER_SESSION_CLEANUP_INITIAL_DELAY_MS:180000}
+
+  telemetry:
+    require-signature-for-trusted-sources: true
+
+  tracking:
+    coverage-claim-lease-seconds: ${SNOWOPS_COVERAGE_CLAIM_LEASE_SECONDS:300}
+
+  notifications:
+    legacy-fallback-enabled: false
+    claim-lease-seconds: ${SNOWOPS_NOTIFICATION_CLAIM_LEASE_SECONDS:120}
+    terminal-retention-days: ${SNOWOPS_NOTIFICATION_TERMINAL_RETENTION_DAYS:90}
+    failed-payload-retention-days: ${SNOWOPS_NOTIFICATION_FAILED_PAYLOAD_RETENTION_DAYS:30}
+    failed-metadata-retention-days: ${SNOWOPS_NOTIFICATION_FAILED_METADATA_RETENTION_DAYS:365}
+    retention-batch-size: ${SNOWOPS_NOTIFICATION_RETENTION_BATCH_SIZE:500}
+    retention-max-batches: ${SNOWOPS_NOTIFICATION_RETENTION_MAX_BATCHES:20}
+    retention-cron: ${SNOWOPS_NOTIFICATION_RETENTION_CRON:0 23 4 * * *}
+    webhook:
+      allow-http: false
+
+  features:
+    media-capture-enabled: ${SNOWOPS_FEATURE_MEDIA_CAPTURE_ENABLED:false}
+    simulated-test-route-enabled: ${SNOWOPS_FEATURE_TEST_ROUTE_ENABLED:false}
+
+  rate-limit:
+    redis-failure-mode: ${SNOWOPS_RATE_LIMIT_REDIS_FAILURE_MODE:TIERED_FAIL_SECURE}
+    login-per-minute: ${SNOWOPS_RATE_LIMIT_LOGIN_PER_MINUTE:6}
+    driver-per-minute: ${SNOWOPS_RATE_LIMIT_DRIVER_PER_MINUTE:120}
+    public-per-minute: ${SNOWOPS_RATE_LIMIT_PUBLIC_PER_MINUTE:90}
+
+  geojson:
+    max-bytes: ${SNOWOPS_GEOJSON_MAX_BYTES:5242880}
+    max-features: ${SNOWOPS_GEOJSON_MAX_FEATURES:500}
+    max-coordinates-per-road: ${SNOWOPS_GEOJSON_MAX_COORDINATES_PER_ROAD:10000}
+
+  security:
+    trust-forwarded-for: ${SNOWOPS_TRUST_FORWARDED_FOR:true}
+    trusted-proxies: ${SNOWOPS_TRUSTED_PROXIES:172.16.0.0/12}
+
+  retention:
+    cleanup-delay-ms: ${SNOWOPS_RETENTION_CLEANUP_DELAY_MS:21600000}
+    cleanup-initial-delay-ms: ${SNOWOPS_RETENTION_CLEANUP_INITIAL_DELAY_MS:120000}
+springdoc:
+  api-docs:
+    enabled: ${SNOWOPS_OPENAPI_ENABLED:false}
+  swagger-ui:
+    enabled: ${SNOWOPS_SWAGGER_ENABLED:false}

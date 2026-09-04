@@ -1,0 +1,42 @@
+/* Driver offline lifecycle and diagnostics */
+.driver-preflight { margin: 16px 0; }
+.driver-preflight b { display: block; margin-bottom: 6px; }
+.driver-preflight p { margin: 4px 0; font-size: 12px; }
+.driver-pending-command { display: grid; gap: 12px; margin: 20px 0; padding: 18px; border: 1px solid #d8b36b; border-radius: 15px; background: #fff8e8; }
+.driver-pending-command > b { font-size: 17px; }
+.driver-pending-command > p { margin: 0; font-size: 13px; }
+.driver-pending-command > div { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: 11px; }
+.driver-pending-command span strong { color: var(--text); }
+.driver-sync-status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.driver-sync-status > div { min-width: 0; padding: 11px; border-radius: 11px; background: #f3f7f5; }
+.driver-sync-status small, .driver-sync-status strong { display: block; }
+.driver-sync-status small { color: var(--muted); font-size: 9px; text-transform: uppercase; }
+.driver-sync-status strong { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; white-space: nowrap; }
+.driver-sync-wrap { display: grid; gap: 8px; }
+.driver-sync-button { justify-self: stretch; }
+@media (max-width: 480px) {
+  .driver-sync-status { grid-template-columns: 1fr; }
+  .driver-pending-command > .button { width: 100%; }
+}
+
+/* v31 driver-input closure and recovery */
+.driver-recovery-panel { display: grid; gap: 10px; margin-top: 16px; text-align: left; }
+.driver-recovery-actions { margin-top: 4px; }
+.button-danger { border-color: #d9a9a2; color: #9d2f27; background: #fff5f3; }
+.button-danger:hover { border-color: #b94a40; background: #fde9e5; }
+.driver-input-status, .driver-input-review { display: grid; gap: 12px; margin: 18px 0; padding: 16px; border: 1px solid #c7dcd2; border-radius: 15px; background: #f5faf7; }
+.driver-input-status.waiting, .driver-input-review.waiting { border-color: #e1c57f; background: #fff9eb; }
+.driver-input-status h2, .driver-input-status p, .driver-input-review p { margin: 0; }
+.driver-input-status dl { display: grid; grid-template-columns: minmax(150px, .7fr) 1fr; gap: 6px 14px; margin: 0; }
+.driver-input-status dt { color: var(--muted); font-size: 12px; }
+.driver-input-status dd { margin: 0; overflow-wrap: anywhere; font-weight: 650; }
+@media (max-width: 600px) {
+  .driver-input-status dl { grid-template-columns: 1fr; }
+  .driver-input-status dd { margin-bottom: 6px; }
+  .driver-recovery-actions .button { width: 100%; }
+}
+
+.recovery-receipt { display: grid; gap: .35rem; padding: .8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow-wrap: anywhere; }
+.recovery-receipt small { display: block; }
+.recovery-receipt code { font-size: .72rem; }
+.recovery-receipt label { display: flex; gap: .5rem; align-items: flex-start; }
