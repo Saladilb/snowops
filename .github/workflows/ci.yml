@@ -1,0 +1,405 @@
+name: snowops-ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate repository contracts
+        run: python scripts/static_contracts.py
+      - name: Validate Prometheus rules and configurations
+        run: |
+          docker run --rm -v "$PWD/deploy/monitoring:/etc/prometheus:ro" --entrypoint /bin/promtool             prom/prometheus:v3.5.0 check config /etc/prometheus/prometheus.yml
+          docker run --rm -v "$PWD/deploy/monitoring:/etc/prometheus:ro" --entrypoint /bin/promtool             prom/prometheus:v3.5.0 check config /etc/prometheus/prometheus-alerting.yml
+          docker run --rm -v "$PWD/deploy/monitoring:/etc/prometheus:ro" --entrypoint /bin/promtool             prom/prometheus:v3.5.0 check rules /etc/prometheus/alerts.yml
+      - name: Validate Alertmanager and observability Compose overlay
+        env:
+          SNOWOPS_GRAFANA_ADMIN_PASSWORD: ci-observability-password
+          SNOWOPS_ALERTMANAGER_CONFIG: ./deploy/monitoring/alertmanager.example.yml
+          SNOWOPS_METRICS_TOKEN_FILE: ./deploy/secrets/metrics-token
+        run: |
+          mkdir -p deploy/secrets
+          openssl rand -hex 32 > deploy/secrets/metrics-token
+          chmod 600 deploy/secrets/metrics-token
+          docker run --rm -v "$PWD/deploy/monitoring/alertmanager.example.yml:/etc/alertmanager/alertmanager.yml:ro"             --entrypoint /bin/amtool prom/alertmanager:v0.28.1 check-config /etc/alertmanager/alertmanager.yml
+          docker compose -f docker-compose.yml -f docker-compose.observability.yml -f docker-compose.alerting.yml config --quiet
+
+  backend:
+    needs: static-contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Unit, PostGIS integration tests and backend SBOM
+        working-directory: backend
+        run: ./mvnw -B verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snowops-backend-sbom-${{ github.sha }}
+          path: backend/target/snowops-backend.cdx.json
+          if-no-files-found: error
+          retention-days: 14
+
+  frontend:
+    needs: static-contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify complete frontend lockfile
+        working-directory: frontend
+        run: npm run verify:lockfile
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Prove npm ci did not rewrite the dependency graph
+        run: git diff --exit-code -- frontend/package-lock.json
+      - name: Frontend contract tests
+        working-directory: frontend
+        run: npm test
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: npm run lint
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Generate locked frontend SBOM
+        working-directory: frontend
+        run: npm sbom --sbom-format cyclonedx > snowops-frontend.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snowops-frontend-sbom-${{ github.sha }}
+          path: frontend/snowops-frontend.cdx.json
+          if-no-files-found: error
+          retention-days: 14
+
+  supply-chain:
+    needs: static-contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan source tree and dependency manifests
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: table
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  release-images:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, supply-chain]
+    env:
+      SNOWOPS_BACKEND_IMAGE: snowops-backend:ci-${{ github.sha }}
+      SNOWOPS_FRONTEND_IMAGE: snowops-frontend:ci-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build backend release image once
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: false
+          load: true
+          tags: ${{ env.SNOWOPS_BACKEND_IMAGE }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+      - name: Build frontend release image once
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: false
+          load: true
+          tags: ${{ env.SNOWOPS_FRONTEND_IMAGE }}
+          build-args: |
+            VITE_ENABLE_MEDIA_CAPTURE=false
+            VITE_ENABLE_TEST_ROUTE=false
+            VITE_PRODUCT_MODE=PILOT_CORE
+            VITE_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
+            VITE_TILE_ATTRIBUTION=<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+            VITE_TILE_CSP_SOURCE=https://tile.openstreetmap.org
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+      - name: Record immutable image identities
+        run: |
+          mkdir -p image-bundle
+          backend_id=$(docker image inspect --format '{{.Id}}' "$SNOWOPS_BACKEND_IMAGE")
+          frontend_id=$(docker image inspect --format '{{.Id}}' "$SNOWOPS_FRONTEND_IMAGE")
+          cat > image-bundle/image-manifest.env <<EOF
+          SNOWOPS_BACKEND_IMAGE=$SNOWOPS_BACKEND_IMAGE
+          SNOWOPS_FRONTEND_IMAGE=$SNOWOPS_FRONTEND_IMAGE
+          SNOWOPS_BACKEND_IMAGE_ID=$backend_id
+          SNOWOPS_FRONTEND_IMAGE_ID=$frontend_id
+          EOF
+      - name: Scan exact backend release image
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: ${{ env.SNOWOPS_BACKEND_IMAGE }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Scan exact frontend release image
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: ${{ env.SNOWOPS_FRONTEND_IMAGE }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Download backend dependency SBOM
+        uses: actions/download-artifact@v4
+        with:
+          name: snowops-backend-sbom-${{ github.sha }}
+          path: image-bundle/sbom
+      - name: Download frontend dependency SBOM
+        uses: actions/download-artifact@v4
+        with:
+          name: snowops-frontend-sbom-${{ github.sha }}
+          path: image-bundle/sbom
+      - name: Export the same scanned images
+        run: |
+          docker save "$SNOWOPS_BACKEND_IMAGE" "$SNOWOPS_FRONTEND_IMAGE" | gzip -9 > image-bundle/snowops-images.tar.gz
+          (cd image-bundle && sha256sum snowops-images.tar.gz > snowops-images.tar.gz.sha256)
+          (cd image-bundle/sbom && sha256sum *.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snowops-release-images-${{ github.sha }}
+          path: image-bundle
+          if-no-files-found: error
+          retention-days: 30
+
+  compose-acceptance:
+    runs-on: ubuntu-latest
+    needs: release-images
+    env:
+      COMPOSE_PROJECT_NAME: snowops-ci
+      SNOWOPS_HTTP_PORT: '8080'
+      SNOWOPS_FEATURE_TEST_ROUTE_ENABLED: 'true'
+      VITE_PRODUCT_MODE: PILOT_CORE
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: snowops-release-images-${{ github.sha }}
+          path: image-bundle
+      - name: Load and verify release images
+        run: |
+          (cd image-bundle && sha256sum -c snowops-images.tar.gz.sha256)
+          (cd image-bundle/sbom && sha256sum -c SHA256SUMS)
+          gzip -dc image-bundle/snowops-images.tar.gz | docker load
+          set -a; . image-bundle/image-manifest.env; set +a
+          test "$(docker image inspect --format '{{.Id}}' "$SNOWOPS_BACKEND_IMAGE")" = "$SNOWOPS_BACKEND_IMAGE_ID"
+          test "$(docker image inspect --format '{{.Id}}' "$SNOWOPS_FRONTEND_IMAGE")" = "$SNOWOPS_FRONTEND_IMAGE_ID"
+          cat image-bundle/image-manifest.env >> "$GITHUB_ENV"
+      - name: Start complete pilot contour without rebuilding
+        run: docker compose up -d --no-build --wait --wait-timeout 240
+      - name: Verify running containers use release images
+        run: |
+          backend=$(docker compose ps -q backend)
+          frontend=$(docker compose ps -q frontend)
+          test "$(docker inspect --format '{{.Image}}' "$backend")" = "$SNOWOPS_BACKEND_IMAGE_ID"
+          test "$(docker inspect --format '{{.Image}}' "$frontend")" = "$SNOWOPS_FRONTEND_IMAGE_ID"
+      - name: Synthetic end-to-end smoke
+        shell: pwsh
+        run: ./scripts/smoke.ps1 -BaseUrl http://localhost:8080
+      - name: Hard API and lifecycle QA
+        shell: pwsh
+        run: ./scripts/qa.ps1 -BaseUrl http://localhost:8080 -ComposeProject snowops-ci
+      - name: Install Chromium for dependency-free browser acceptance
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+      - name: Desktop and mobile browser acceptance
+        working-directory: frontend
+        env:
+          SNOWOPS_E2E_BASE_URL: http://localhost:8080
+          CHROMIUM_PATH: /usr/bin/chromium-browser
+        run: |
+          if [ ! -x "$CHROMIUM_PATH" ]; then export CHROMIUM_PATH=/usr/bin/chromium; fi
+          npm run test:e2e
+      - name: Verified backup and destructive restore rehearsal
+        env:
+          COMPOSE_FILE: docker-compose.yml
+          DB_SERVICE: database
+          BACKUP_DIR: ${{ runner.temp }}/snowops-backups
+        run: |
+          CONFIRM_REHEARSAL=DESTROY_AND_RESTORE ./scripts/restore-rehearsal.sh
+          bundle=$(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name 'snowops-*' | sort | tail -1)
+          test -s "$bundle/RESTORE_REHEARSAL.env"
+          grep -q '^RESTORE_REHEARSAL_STATUS=PASS$' "$bundle/RESTORE_REHEARSAL.env"
+          curl --fail --silent --show-error http://localhost:8081/actuator/health/readiness
+      - name: Collect failure diagnostics
+        if: failure()
+        run: docker compose logs --no-color --timestamps > compose-failure.log
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snowops-compose-failure
+          path: compose-failure.log
+      - name: Stop complete pilot contour
+        if: always()
+        run: docker compose down -v --remove-orphans
+
+  production-contour:
+    runs-on: ubuntu-latest
+    needs: release-images
+    env:
+      COMPOSE_PROJECT_NAME: snowops-prod-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: snowops-release-images-${{ github.sha }}
+          path: image-bundle
+      - name: Load and verify release images
+        run: |
+          (cd image-bundle && sha256sum -c snowops-images.tar.gz.sha256)
+          (cd image-bundle/sbom && sha256sum -c SHA256SUMS)
+          gzip -dc image-bundle/snowops-images.tar.gz | docker load
+          set -a; . image-bundle/image-manifest.env; set +a
+          test "$(docker image inspect --format '{{.Id}}' "$SNOWOPS_BACKEND_IMAGE")" = "$SNOWOPS_BACKEND_IMAGE_ID"
+          test "$(docker image inspect --format '{{.Id}}' "$SNOWOPS_FRONTEND_IMAGE")" = "$SNOWOPS_FRONTEND_IMAGE_ID"
+          cat image-bundle/image-manifest.env >> "$GITHUB_ENV"
+      - name: Create production-like secrets and certificate
+        run: |
+          git archive --format=zip --output snowops-source-v38.zip HEAD
+          source_sha=$(sha256sum snowops-source-v38.zip | awk '{print $1}')
+          cat > .env.prod.ci <<ENV
+          SNOWOPS_RELEASE_VERSION=44
+          SNOWOPS_RELEASE_COMMIT=$GITHUB_SHA
+          SNOWOPS_SOURCE_ZIP_SHA256=$source_sha
+          SNOWOPS_DOMAIN=localhost
+          SNOWOPS_FRONTEND_ORIGIN=https://localhost:18443
+          SNOWOPS_ADMIN_PASSWORD_FILE=./deploy/secrets/admin-password
+          SNOWOPS_METRICS_TOKEN_FILE=./deploy/secrets/metrics-token
+          SNOWOPS_RATE_LIMIT_REDIS_FAILURE_MODE=TIERED_FAIL_SECURE
+          SNOWOPS_BACKEND_IMAGE=$SNOWOPS_BACKEND_IMAGE
+          SNOWOPS_FRONTEND_IMAGE=$SNOWOPS_FRONTEND_IMAGE
+          SNOWOPS_POSTGIS_IMAGE=postgis/postgis:17-3.5-alpine
+          SNOWOPS_REDIS_IMAGE=redis:7.4-alpine
+          SNOWOPS_NGINX_IMAGE=nginx:1.27-alpine
+          SNOWOPS_CERTBOT_IMAGE=certbot/certbot:v2.11.0
+          POSTGRES_DB=snowops
+          POSTGRES_USER=snowops
+          POSTGRES_PASSWORD=ci-postgres-password-000000000000000000000000000000000000000000000000000000000000
+          SNOWOPS_DRIVER_TOKEN_SECRET=ci-driver-secret-000000000000000000000000000000000000000000000000000000000000
+          SNOWOPS_REPORT_HMAC_SECRET=ci-report-secret-000000000000000000000000000000000000000000000000000000000000
+          SNOWOPS_TELEMETRY_HMAC_SECRET=ci-telemetry-secret-00000000000000000000000000000000000000000000000000000000000
+          SNOWOPS_IDEMPOTENCY_ENCRYPTION_SECRET=ci-idempotency-secret-000000000000000000000000000000000000000000000000000000000
+          SNOWOPS_SENSITIVE_DATA_ENCRYPTION_SECRET=ci-sensitive-secret-00000000000000000000000000000000000000000000000000000000000
+          SNOWOPS_NOTIFICATION_LEGACY_FALLBACK_ENABLED=false
+          SNOWOPS_TILE_CSP_SOURCE=https://tile.openstreetmap.org
+          ENV
+          mkdir -p deploy/certbot/conf/live/localhost deploy/certbot/www deploy/certbot/lib deploy/secrets
+          printf '%s' 'ci-admin-password-8f174d46a9f54177' > deploy/secrets/admin-password
+          openssl rand -hex 32 > deploy/secrets/metrics-token
+          chmod 600 deploy/secrets/admin-password deploy/secrets/metrics-token
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=localhost' \
+            -keyout deploy/certbot/conf/live/localhost/privkey.pem \
+            -out deploy/certbot/conf/live/localhost/fullchain.pem
+          chmod 600 deploy/certbot/conf/live/localhost/privkey.pem
+      - name: Validate immutable release manifest and rendered production Compose
+        run: |
+          ENV_FILE=.env.prod.ci MANIFEST_OUT=release-manifest-ci.json SOURCE_ARCHIVE=snowops-source-v38.zip ./scripts/verify-production-release.sh --ci
+          docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml config --quiet
+      - name: Start hardened production-like contour without rebuilding
+        run: docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml up -d --no-build --wait --wait-timeout 300
+      - name: Assert migrated database invariants
+        run: |
+          docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml \
+            exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+            < scripts/assert-migration-invariants.sql
+      - name: Capture PostGIS query-plan baseline
+        env:
+          COMPOSE_FILE: docker-compose.prod.yml
+          ENV_FILE: .env.prod.ci
+          OUTPUT: performance-baseline-v34.txt
+        run: ./scripts/capture-performance-baseline.sh
+      - name: Upload performance baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: snowops-performance-baseline-${{ github.sha }}
+          path: performance-baseline-v34.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Verify running containers use release images
+        run: |
+          backend=$(docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml ps -q backend)
+          frontend=$(docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml ps -q frontend)
+          test "$(docker inspect --format '{{.Image}}' "$backend")" = "$SNOWOPS_BACKEND_IMAGE_ID"
+          test "$(docker inspect --format '{{.Image}}' "$frontend")" = "$SNOWOPS_FRONTEND_IMAGE_ID"
+      - name: Verify TLS edge, bootstrap authentication, CORS and hardened containers
+        run: |
+          curl --fail --silent --show-error --insecure https://localhost:18443/actuator/health/readiness
+          backend=$(docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml ps -q backend)
+          test "$(docker exec "$backend" curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8080/actuator/prometheus)" = 401
+          docker exec "$backend" sh -c 'curl --fail --silent -H "Authorization: Bearer $(cat /run/secrets/snowops_metrics_token)" http://localhost:8080/actuator/prometheus' | grep -q 'jvm_'
+          curl --fail --silent --show-error --insecure --head https://localhost:18443/ | grep -i 'strict-transport-security'
+          curl --fail --silent --show-error --insecure \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"admin","password":"ci-admin-password-8f174d46a9f54177"}' \
+            https://localhost:18443/api/auth/login | grep -q '"username":"admin"'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' --insecure \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"admin","password":"snowops-demo"}' \
+            https://localhost:18443/api/auth/login)" = 401
+          curl --silent --show-error --insecure --include -X OPTIONS \
+            -H 'Origin: https://localhost:18443' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: content-type,idempotency-key,x-xsrf-token' \
+            https://localhost:18443/api/work-sessions \
+            | tr -d '\r' | grep -i '^Access-Control-Allow-Headers:.*Idempotency-Key'
+          backend=$(docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml ps -q backend)
+          frontend=$(docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml ps -q frontend)
+          test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$backend")" = true
+          test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$frontend")" = true
+          test "$(docker inspect -f '{{.Config.User}}' "$backend")" != ''
+          test "$(docker inspect -f '{{.Config.User}}' "$frontend")" != ''
+      - name: Install Chromium for production browser acceptance
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+      - name: Browser acceptance through production TLS and CSP edge
+        working-directory: frontend
+        env:
+          SNOWOPS_E2E_BASE_URL: https://localhost:18443
+          SNOWOPS_E2E_ADMIN_PASSWORD: ci-admin-password-8f174d46a9f54177
+          SNOWOPS_E2E_PRODUCTION: 'true'
+          SNOWOPS_E2E_IGNORE_CERTIFICATE_ERRORS: 'true'
+          CHROMIUM_PATH: /usr/bin/chromium-browser
+        run: |
+          if [ ! -x "$CHROMIUM_PATH" ]; then export CHROMIUM_PATH=/usr/bin/chromium; fi
+          npm run test:e2e
+      - name: Collect production failure diagnostics
+        if: failure()
+        run: docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml logs --no-color --timestamps > production-compose-failure.log
+      - name: Upload production failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snowops-production-compose-failure
+          path: production-compose-failure.log
+      - name: Stop production-like contour
+        if: always()
+        run: docker compose --env-file .env.prod.ci -f docker-compose.prod.yml -f docker-compose.prod.ci.yml down -v --remove-orphans
